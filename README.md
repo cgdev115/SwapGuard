@@ -3,6 +3,10 @@
 </p>
 <h1 align="center">SwapGuard</h1>
 
+<p align="center">
+  <a href="LICENSE"><img src="docs/license.svg" alt="MIT License" width="92" height="22"></a>
+</p>
+
 <p align="center"><strong>Track swap and memory growth from the macOS menu bar.</strong></p>
 
 <p align="center">
@@ -169,3 +173,9 @@ Run these checks from the repository root. The memory test needs a logged-in gra
 The memory test loads seven days of synthetic chart history, exercises the dashboard and opens Settings 12 times. It fails if the kernel reports a lifetime peak physical footprint of 30,000,000 bytes or more. See [Verification.md](Verification.md) for the test scope and limitations.
 
 The app uses Mach and libproc through a small C interface. SwiftUI bindings manage threshold edits, and the AppKit dashboard renders into a shared display buffer. The panel uses one backing pixel per point to limit graphics memory, so text may appear softer on Retina displays.
+
+## License
+
+SwapGuard is available under the [MIT License](LICENSE). Copyright © 2026 cgdev115.
+
+The disk image includes `LICENSE.txt` beside the app. The installed copy keeps the same file in `SwapGuard.app/Contents/Resources/`.

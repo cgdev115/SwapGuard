@@ -7,6 +7,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 swift -module-cache-path "$PWD/.build/ModuleCache" scripts/render-icon.swift
 iconutil -c icns .build/SwapGuard.iconset -o "$app/Contents/Resources/SwapGuard.icns"
 cp Resources/Info.plist "$app/Contents/"
+cp LICENSE "$app/Contents/Resources/LICENSE.txt"
 cp .build/release/SwapGuard "$app/Contents/MacOS/"
 strip -S -x "$app/Contents/MacOS/SwapGuard"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$app"
