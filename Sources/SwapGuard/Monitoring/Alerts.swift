@@ -60,9 +60,19 @@ struct Issue {
                                         "\(row.name) #\(row.pid) uses \(gb(max(row.usage.size, row.usage.rss)))"))
                 }
             case .simulator:
-                let size = max(group.rss, group.footprint ?? 0)
+                let state = s.simulator
+                if let growth = state?.suspect {
+                    let id = growth.id
+                    issues.append(Issue("sim-growth-\(id.pid)-\(id.started)", .warning,
+                                        "Idle growth · \(growth.name) #\(id.pid) +\(growth.bytes / MiB) MB footprint"))
+                }
+                let size = state?.eligible ?? group.measuredSize
                 if size > Int64(l.simulator)*GiB {
-                    issues.append(Issue("sim", .warning, "CoreSimulator uses \(gb(size))"))
+                    let estimated = state?.eligibleEstimated ?? (group.footprint == nil)
+                    let basis = estimated ? "estimate (RSS fallback)" : "footprint"
+                    let context = (state?.excluded ?? 0) > 0 ? "outside tests and startup" : state?.activity
+                    let suffix = context.map { " · " + $0 } ?? ""
+                    issues.append(Issue("sim", .warning, "CoreSimulator \(gb(size)) \(basis)" + suffix))
                 }
             default: break
             }

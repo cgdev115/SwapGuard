@@ -56,6 +56,7 @@ final class Monitor {
     private var timer: DispatchSourceTimer?
     private var history: History?
     private var rows = [TaskRow]()
+    private var simulator = SimulatorTracker()
     private var events = [(Int64, Issue)]()
     private var sleeping = false
     private var days = 1
@@ -81,6 +82,7 @@ final class Monitor {
     func display(asleep: Bool) {
         queue.async {
             self.sleeping = asleep
+            if asleep { self.simulator = SimulatorTracker() }
             if !asleep { self.poll() }
         }
     }
@@ -107,9 +109,14 @@ final class Monitor {
                     }
                 }
             }
-            let s = Sample(time: now, snapshots: snapshots)
+            var s = Sample(time: now, snapshots: snapshots)
             let scan = !sleeping && (!refresh || rows.isEmpty)
             if scan { rows = Processes.scan() }
+            let groups = Family.allCases.map { family in Rollup(family: family, members: rows.filter { $0.family == family }) }
+            if !sleeping, let group = groups.first(where: { $0.family == .simulator }) {
+                if scan { simulator.observe(group.members, at: now) }
+                s.simulator = simulator.status
+            }
             var issues = [Issue]()
             if rows.isEmpty && !sleeping { issues.append(Issue("tasks", .warning, "Process list unavailable")) }
             var points = [Point]()
@@ -125,7 +132,6 @@ final class Monitor {
             if !reports.unavailable.isEmpty {
                 issues.append(Issue("reports", .warning, "Cannot watch " + reports.unavailable.joined(separator: ", ")))
             }
-            let groups = Family.allCases.map { family in Rollup(family: family, members: rows.filter { $0.family == family }) }
             issues += Issue.evaluate(s, groups: sleeping ? [] : groups, limits: .load())
             let result = Reading(sample: s, groups: groups, rows: rows, issues: issues.sorted { $0.level > $1.level },
                                  points: points, days: days)

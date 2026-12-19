@@ -160,6 +160,10 @@ final class Dashboard: NSView {
             return true
         }
         switch step {
+        case "simulator":
+            guard let hit = hits.first(where: { !$0.isHidden && $0.toolTip?.hasPrefix("CoreSimulator ·") == true }) else { return false }
+            hit.performClick(nil)
+            return mode == .all && family == .simulator
         case "settings": return press("Settings") && draft != nil && page == .settings
         case "filter":
             guard let window, press("Filter processes") else { return false }
@@ -354,7 +358,11 @@ final class Dashboard: NSView {
         }
         let banner = NSRect(x: 16, y: 125, width: 512, height: 29)
         box(banner, r.status.color.withAlphaComponent(0.13))
-        let message = r.issues.first?.message ?? "All readings within thresholds"
+        var message = "All readings within thresholds"
+        if let sim = s.simulator, sim.excluded > 0 {
+            message = "\(sim.activity) · \(sizeText(sim.excluded)) excluded from simulator limit"
+        }
+        if let first = r.issues.first { message = first.message }
         label(message, 25, 132, 345, 12, .medium)
         label(r.issues.count > 1 ? "+\(r.issues.count-1) more   ·   Details ›" : "Details ›", 375, 132, 143, 12, .medium, .labelColor, right: true)
         hit(NSRect(x: 16, y: 56, width: 512, height: 98), "System readings and alerts · " + message) { $0.show(.details) }
@@ -371,9 +379,23 @@ final class Dashboard: NSView {
         chart(r, 190, "Compressed", s.compressed, \.compressed, .systemPurple)
         chart(r, 364, "Free disk", s.diskFree, \.disk, .systemTeal)
         for (i, group) in r.groups.prefix(4).enumerated() {
-            let x = CGFloat(16 + i*130)
-            let rect = NSRect(x: x, y: 251, width: 122, height: 63)
+            let x = CGFloat(16 + i*126 + (i == 3 ? 16 : 0))
+            let rect = NSRect(x: x, y: 251, width: group.family == .simulator ? 134 : 118, height: 63)
             box(rect, NSColor.labelColor.withAlphaComponent(0.048))
+            if group.family == .simulator {
+                let state = s.simulator
+                let activity = state?.activity ?? "Scan paused"
+                let measure = state?.estimated == true ? "est. footprint" : "footprint"
+                let primary = sizeText(state?.measured) + " " + measure
+                let rss = sizeText(state?.rss) + " RSS"
+                label("CoreSimulator", x+7, 254, 90, 11, .semibold)
+                label(String(group.members.count), x+94, 254, 33, 11, .medium, .secondaryLabelColor, right: true)
+                label(primary, x+7, 268, 122, 11, .semibold)
+                label(rss, x+7, 282, 122, 11, .regular, .secondaryLabelColor)
+                label(activity, x+7, 296, 122, 11, .medium, state?.suspect == nil ? .systemBlue : .systemOrange)
+                hit(rect, "CoreSimulator · \(activity) · \(primary) · \(rss) · show by footprint") { $0.openFamily(.simulator) }
+                continue
+            }
             label(group.family.rawValue, x+7, 257, 86, 11, .medium)
             label(String(group.members.count), x+86, 257, 30, 11, .medium, .secondaryLabelColor, right: true)
             label(sizeText(group.rss)+" RSS", x+7, 274, 109, 13, .semibold)
@@ -419,7 +441,7 @@ final class Dashboard: NSView {
             return r.rows.filter {
                 (family == nil || $0.family == family) && (filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter)
                     || $0.parentName.localizedCaseInsensitiveContains(filter) || String($0.pid).contains(filter))
-            }.sorted { $0.usage.rss > $1.usage.rss }
+            }.sorted { family == .simulator ? $0.usage.size > $1.usage.size : $0.usage.rss > $1.usage.rss }
         }
     }
 
@@ -480,9 +502,10 @@ final class Dashboard: NSView {
             if !filter.isEmpty {
                 button("×", x: 264, y: 354, w: 32) { $0.filter = ""; $0.selectFilter = false; $0.offset = 0 }
             }
-            button(family.map { $0.rawValue + "   ×" } ?? "All families · RSS order", x: 306, y: 354, w: 222) { $0.openFamily(nil) }
+            let title = family == .simulator ? "CoreSimulator · Footprint   ×" : family.map { $0.rawValue + "   ×" }
+            button(title ?? "All families · RSS order", x: 306, y: 354, w: 222) { $0.openFamily(nil) }
         } else if mode == .growing {
-            label("Leak suspects · physical footprint or RSS", 16, 361, 320, 11, .regular, .secondaryLabelColor)
+            label("Growth · physical footprint or RSS", 16, 361, 320, 11, .regular, .secondaryLabelColor)
             for (i, h) in [1,6,24].enumerated() {
                 button("\(h)h", x: CGFloat(378+i*52), y: 354, w: 46, active: hours == h) { $0.hours = h; $0.offset = 0 }
             }
@@ -530,11 +553,19 @@ final class Dashboard: NSView {
         label("Process families", 16, 260, 400, 15, .semibold)
         for (i, group) in r.groups.enumerated() {
             let y = CGFloat(286+i*22)
-            label("\(group.family.rawValue) (\(group.members.count))", 16, y, 188)
-            label("\(sizeText(group.rss)) RSS   ·   \(sizeText(group.footprint)) footprint   ›", 200, y, 328, 12, .regular, .labelColor, right: true)
+            let sim = group.family == .simulator ? s.simulator : nil
+            let description = sim.map { "CoreSimulator · " + $0.activity } ?? "\(group.family.rawValue) (\(group.members.count))"
+            let measure = sim?.estimated == true ? "estimate" : "footprint"
+            label(description, 16, y, 205)
+            label("\(sizeText(group.rss)) RSS   ·   \(sizeText(sim?.measured ?? group.footprint)) \(measure)   ›", 224, y, 304, 12, .regular, .labelColor, right: true)
             hit(NSRect(x: 16, y: y-2, width: 512, height: 21), group.family.rawValue) { $0.openFamily(group.family) }
         }
-        label("Active alerts", 16, 444, 215, 14, .semibold)
+        label("Active alerts", 16, 444, 140, 14, .semibold)
+        if let sim = s.simulator, sim.excluded > 0 || sim.estimated {
+            let note = sim.estimated ? " · RSS fallback" : ""
+            label("Simulator limit checks " + sizeText(sim.eligible) + note, 156, 446, 372, 11,
+                  .regular, .secondaryLabelColor, right: true)
+        }
         var messages = r.issues.map { $0.level.label + " · " + $0.message }
         if let result = model.result { messages.insert(result, at: 0) }
         textArea((messages.isEmpty ? ["No active alerts"] : messages).joined(separator: "\n"), y: 467, height: 85)

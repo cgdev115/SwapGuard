@@ -55,6 +55,7 @@ struct TaskRow: Identifiable, Codable {
     var parentName = "?"
     let usage: Usage
     let family: Family?
+    var simulatorApp = false
     var growth = [Int: Growth]()
     var pid: Int32 { id.pid }
 }
@@ -62,6 +63,7 @@ struct TaskRow: Identifiable, Codable {
 struct Rollup {
     let family: Family
     let members: [TaskRow]
+    var measuredSize: Int64 { members.reduce(0) { $0 + $1.usage.size } }
     var largest: TaskRow? { members.max { $0.usage.rss < $1.usage.rss } }
     var rss: Int64 { members.reduce(0) { $0 + $1.usage.rss } }
     var footprint: Int64? {
@@ -90,8 +92,10 @@ enum Processes {
             names[pid] = name
             let usage = Usage(rss: Int64(clamping: info.resident),
                               footprint: info.footprint == UInt64.max ? nil : Int64(clamping: info.footprint))
+            let family = Family.classify(name: name, path: executable)
             rows.append(TaskRow(id: Identity(pid: pid, started: info.started), uid: info.uid, name: name,
-                                parent: info.parent, usage: usage, family: Family.classify(name: name, path: executable)))
+                                parent: info.parent, usage: usage, family: family,
+                                simulatorApp: family == .simulator && executable.contains("/Containers/Bundle/Application/")))
         }
         for i in rows.indices { rows[i].parentName = names[rows[i].parent] ?? "?" }
         return rows.sorted { $0.usage.size > $1.usage.size }

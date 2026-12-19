@@ -22,6 +22,13 @@ if CommandLine.arguments.contains("--check") {
     for family in Family.allCases {
         let group = Rollup(family: family, members: rows.filter { $0.family == family })
         print(family.rawValue, group.members.count, sizeText(group.rss), sizeText(group.footprint))
+        if family == .simulator {
+            var tracker = SimulatorTracker()
+            tracker.observe(group.members, at: s.time)
+            let state = tracker.status
+            print("Simulator · \(state.activity) · \(sizeText(state.eligible)) toward limit" +
+                  (state.eligibleEstimated ? " (RSS fallback)" : ""))
+        }
     }
 } else {
     let application = NSApplication.shared

@@ -23,6 +23,7 @@ struct Sample: Codable {
     var pressure: Pressure
     var loads: [Double]
     var snapshots: Int?
+    var simulator: SimulatorStatus?
     init(time: Int64, snapshots: Int? = nil, raw s: SGSystem = sg_system()) {
         self.time = time
         self.snapshots = snapshots

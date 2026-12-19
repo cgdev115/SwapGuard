@@ -6,7 +6,7 @@
 <p align="center"><strong>Track swap and memory growth from the macOS menu bar.</strong></p>
 
 <p align="center">
-  <strong><a href="https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg">Download SwapGuard v1.0 for Apple Silicon (.dmg)</a></strong> ·
+  <strong><a href="https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg">Download SwapGuard v1.0 (build 3) for Apple Silicon</a></strong> ·
   <a href="https://github.com/cgdev115/SwapGuard/releases/tag/v1.0">Release notes</a> ·
   <a href="https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg.sha256">SHA-256 checksum</a>
 </p>
@@ -15,12 +15,12 @@ SwapGuard helps you investigate a Mac that slows down after days of uptime. Foll
 
 **Apple Silicon** · **macOS 13+** · **Swift, SwiftUI and AppKit** · **No third-party dependencies**
 
-[Installation](#installation) · [Build from source](#build-from-source) · [Investigate memory growth](#investigate-memory-growth) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
+[Installation](#installation) · [Build from source](#build-from-source) · [Investigate memory growth](#investigate-memory-growth) · [CoreSimulator](#reading-the-coresimulator-card) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
-    <img src="docs/screenshots/dashboard-light.png" width="560" alt="SwapGuard dashboard showing a memory pressure warning, 12.4 GB of swap in use, 24-hour trends and the largest processes by footprint.">
+    <img src="docs/screenshots/dashboard-light.png" width="560" alt="SwapGuard dashboard showing 12.4 GB of swap, 24-hour trends and active UI tests with 5.3 GB of CoreSimulator footprint and 22.6 GB of RSS.">
   </picture>
   <br>
   <em>All screenshots use simulated system readings, processes and commands.</em>
@@ -31,7 +31,7 @@ SwapGuard helps you investigate a Mac that slows down after days of uptime. Foll
 Requires an **Apple Silicon Mac running macOS 13 or later**. The DMG includes the compiled app. You do not need Xcode to run the monitor.
 
 1. [Download the v1.0 DMG](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg) and open it in Finder.
-2. Quit any running copy of SwapGuard. Drag **SwapGuard.app** onto the **Applications** shortcut in the disk image.
+2. Quit any running copy of SwapGuard. Drag **SwapGuard.app** onto the **Applications** shortcut in the disk image. Choose **Replace** if you're updating. Your thresholds and local history stay in place.
 3. Eject the **SwapGuard** disk image, then open **SwapGuard** from Applications.
 
 > [!IMPORTANT]
@@ -86,6 +86,21 @@ In this example, eight `node` processes are running. **Fastest Growing** puts PI
 
 > **Why compare footprint and RSS?** A process can retain a large memory allocation while macOS compresses its pages and its RSS falls. Footprint helps reveal that pattern. Sustained growth is a reason to investigate, but it cannot establish a leak or predict a kernel panic on its own.
 
+### Reading the CoreSimulator card
+
+In the dashboard above, 215 simulator processes report **22.6 GB of RSS** but only **5.3 GB of physical footprint**. RSS can count shared pages repeatedly. SwapGuard uses footprint for the simulator warning. When a process has no footprint reading, SwapGuard substitutes that process's RSS and labels the total as an estimate.
+
+Click **CoreSimulator** to see processes in footprint order. Open **Details** to see how much counts toward the warning while a device is excluded.
+
+| Activity | How SwapGuard handles it |
+| --- | --- |
+| **UI tests active** | A simulator app with a `-Runner` executable is present. The associated device's process tree remains visible and is excluded from the size warning. Other devices and host services still count. |
+| **Settling** | The device gets a two-minute grace period after boot and after the last observed test runner. |
+| **App running** | An installed simulator app is present. Its device counts toward the size limit after settling. |
+| **Idle growth** | The same idle process gained at least 256 MB of footprint across three consecutive rising five-minute intervals. The warning identifies the process and PID for investigation. |
+
+Test detection is a heuristic. A runner can remain open between tests, and a short test can finish between polls. Sleep, a sampling gap over 90 seconds or a process restart resets the idle growth check. System pressure, swap and disk alerts stay active throughout.
+
 ## Alert thresholds
 
 | Reading | Warning | Critical |
@@ -95,9 +110,10 @@ In this example, eight `node` processes are running. **Fastest Growing** puts PI
 | Free space on the Data volume | Below 50 GB | Below 25 GB |
 | macOS memory pressure | Warn | Critical |
 | Individual `bun` or `node` process | Above 2 GB | — |
-| CoreSimulator family | Above 4 GB | — |
+| CoreSimulator footprint | Above 4 GB outside UI tests and settling | — |
+| Idle simulator process | At least 256 MB of sustained footprint growth over 15 minutes | — |
 
-The dashboard uses binary units for MB and GB. Process alerts use the larger of RSS and available physical footprint. Repeated alerts have a 30-minute cooldown by default. Escalations bypass it.
+The dashboard uses binary units for MB and GB. Individual `bun` and `node` alerts use the larger of RSS and available physical footprint. Repeated alerts have a 30-minute cooldown by default. Escalations bypass it.
 
 SwapGuard watches the system and user diagnostic report folders. New Jetsam and kernel panic reports trigger critical alerts. Two crashes of the same runtime (`node` or `bun`) within 15 minutes trigger a warning. A Jetsam report's largest process may differ from the process macOS terminated.
 

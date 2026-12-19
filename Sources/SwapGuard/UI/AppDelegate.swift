@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUs
     // Exercise the same controls as a user, including the button highlight,
     // discard an edit and tear down the whole panel between groups of visits.
     private func memoryTest() {
-        var steps = ["launch", "dashboard", "week", "details", "search", "filter", "inspect", "growth", "home"]
+        var steps = ["launch", "dashboard", "week", "simulator", "details", "search", "filter", "inspect", "growth", "home"]
         for _ in 0..<4 {
             steps += ["settings", "edit", "type", "cancel", "settings", "back", "settings", "close", "dashboard"]
         }

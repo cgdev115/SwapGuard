@@ -140,7 +140,7 @@ final class GuardTests: XCTestCase {
 }
 
 extension GuardTests {
-    func testRuntimeAndSimulatorUseBothMemoryReadings() {
+    func testRuntimeFootprintAndSimulatorRSSFallback() {
         var s = Sample(time: 1, raw: SGSystem())
         s.pressure = .normal; s.diskFree = 65 * GiB
         let node = TaskRow(id: Identity(pid: 123, started: 10), uid: 1, name: "node", parent: 1,

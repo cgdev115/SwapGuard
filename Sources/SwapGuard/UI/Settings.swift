@@ -9,7 +9,7 @@ final class SettingsDraft {
         ("Swapfile count above", \.files, \.filesCritical),
         ("Free disk below (GB)", \.disk, \.diskCritical),
         ("Single bun or node above (GB)", \.runtime, nil),
-        ("CoreSimulator above (GB)", \.simulator, nil),
+        ("CoreSimulator footprint above (GB)", \.simulator, nil),
         ("Repeat alert after (minutes)", \.cooldown, nil)
     ]
     static let fields = rows.flatMap { [$0.warning, $0.critical].compactMap { $0 } }
