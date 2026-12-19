@@ -3,8 +3,11 @@ set -eu
 cd "${0:A:h:h}"
 ./scripts/swift build -c release
 app="${OUTPUT_DIR:-dist}/SwapGuard.app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+swift -module-cache-path "$PWD/.build/ModuleCache" scripts/render-icon.swift
+iconutil -c icns .build/SwapGuard.iconset -o "$app/Contents/Resources/SwapGuard.icns"
 cp Resources/Info.plist "$app/Contents/"
 cp .build/release/SwapGuard "$app/Contents/MacOS/"
+strip -S -x "$app/Contents/MacOS/SwapGuard"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$app"
 codesign --verify --strict "$app"

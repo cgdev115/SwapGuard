@@ -1,8 +1,15 @@
-# SwapGuard
+<p align="center">
+  <img src="docs/icon.png" width="120" height="120" alt="SwapGuard’s blue shield with a pulse line">
+</p>
+<h1 align="center">SwapGuard</h1>
 
-**Track swap usage, memory pressure and growing processes from the macOS menu bar.**
+<p align="center"><strong>Track swap and memory growth from the macOS menu bar.</strong></p>
 
-**[Download SwapGuard v1.0 for Apple Silicon (.dmg)](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg)** · [Release notes](https://github.com/cgdev115/SwapGuard/releases/tag/v1.0) · [SHA-256 checksum](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg.sha256)
+<p align="center">
+  <strong><a href="https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg">Download SwapGuard v1.0 for Apple Silicon (.dmg)</a></strong> ·
+  <a href="https://github.com/cgdev115/SwapGuard/releases/tag/v1.0">Release notes</a> ·
+  <a href="https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg.sha256">SHA-256 checksum</a>
+</p>
 
 SwapGuard helps you investigate a Mac that slows down after days of uptime. Follow the swap and compression charts, find the process whose memory footprint grew fastest, then inspect its parent and command line. Monitoring is read-only. SwapGuard never terminates a process or removes a snapshot automatically.
 
@@ -119,7 +126,7 @@ cd SwapGuard
 ./scripts/build
 ```
 
-The script compiles an optimized release, assembles `dist/SwapGuard.app` and verifies its signature. It uses ad hoc signing for local use by default. To use your own signing identity, set `SIGN_IDENTITY` before running the script.
+The script compiles an optimized release, renders the shield icon, assembles `dist/SwapGuard.app` and verifies its signature. It uses ad hoc signing for local use by default. To use your own signing identity, set `SIGN_IDENTITY` before running the script.
 
 ### Install your local build
 
