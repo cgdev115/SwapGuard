@@ -2,39 +2,40 @@
 
 **Track swap usage, memory pressure and growing processes from the macOS menu bar.**
 
+**[Download SwapGuard v1.0 for Apple Silicon (.dmg)](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg)** · [Release notes](https://github.com/cgdev115/SwapGuard/releases/tag/v1.0) · [SHA-256 checksum](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg.sha256)
+
 SwapGuard helps you investigate a Mac that slows down after days of uptime. Follow the swap and compression charts, find the process whose memory footprint grew fastest, then inspect its parent and command line. Monitoring is read-only. SwapGuard never terminates a process or removes a snapshot automatically.
 
 **Apple Silicon** · **macOS 13+** · **Swift, SwiftUI and AppKit** · **No third-party dependencies**
 
-[Build and install](#build-and-install) · [Investigate memory growth](#investigate-memory-growth) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
+[Installation](#installation) · [Build from source](#build-from-source) · [Investigate memory growth](#investigate-memory-growth) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
 
-## Build and install
+## Installation
 
-You need an Apple Silicon Mac running macOS 13 or later, Git and Xcode with Swift 5.9 or newer. Open Xcode once to finish setup. The build uses the active Xcode toolchain.
+Requires an **Apple Silicon Mac running macOS 13 or later**. The DMG includes the compiled app. You do not need Xcode to run the monitor.
 
-### 1. Build from source
+1. [Download the v1.0 DMG](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg) and open it in Finder.
+2. Quit any running copy of SwapGuard. Drag **SwapGuard.app** onto the **Applications** shortcut in the disk image.
+3. Eject the **SwapGuard** disk image, then open **SwapGuard** from Applications.
 
-```sh
-git clone https://github.com/cgdev115/SwapGuard.git
-cd SwapGuard
-./scripts/build
-```
+> [!IMPORTANT]
+> **macOS may block the first launch.** This build uses ad hoc signing and has no Apple notarization. If macOS says it cannot verify the developer, dismiss the alert. Only if you trust the download, go to **System Settings → Privacy & Security**, find SwapGuard, choose **Open Anyway** and confirm. If macOS reports damage or malware, stop. See [Apple’s guidance for opening downloaded apps](https://support.apple.com/en-us/102445).
 
-The script compiles an optimized release, assembles `dist/SwapGuard.app` and verifies its signature. It uses ad hoc signing for local use by default. To use your own signing identity, set `SIGN_IDENTITY` before running the script.
+<details>
+<summary>Verify the download with SHA-256 (optional)</summary>
 
-### 2. Install for your account
-
-Quit any running copy of SwapGuard before updating. These commands install the app in your home folder without administrator privileges.
+Download the [checksum file](https://github.com/cgdev115/SwapGuard/releases/download/v1.0/SwapGuard-v1.0-arm64.dmg.sha256) alongside the DMG. If both files are in Downloads, run the following in Terminal.
 
 ```sh
-mkdir -p "$HOME/Applications"
-ditto dist/SwapGuard.app "$HOME/Applications/SwapGuard.app"
-open "$HOME/Applications/SwapGuard.app"
+cd "$HOME/Downloads"
+shasum -a 256 -c SwapGuard-v1.0-arm64.dmg.sha256
 ```
 
-To try the app without installing it, run `open dist/SwapGuard.app` instead.
+Expect `SwapGuard-v1.0-arm64.dmg: OK`. If the checksum fails, discard the download.
 
-### 3. Set up the menu bar
+</details>
+
+### Set up the menu bar
 
 Look for a colored dot and a swap reading such as `2.4G`. SwapGuard runs without a Dock icon. Click the reading to open the dashboard.
 
@@ -75,7 +76,7 @@ SwapGuard watches the system and user diagnostic report folders. New Jetsam and 
 | --- | --- |
 | **Export 24h** | Writes a timestamped folder containing `metrics.jsonl` and `processes.json` to the Desktop. |
 | **Terminate Process** | Shows the command for confirmation, rechecks the process identity and sends `SIGTERM`. A process can ignore this request. |
-| **Stop Simulators** | After confirmation, runs `xcrun simctl shutdown all`. This also stops devices running tests. |
+| **Stop Simulators** | After confirmation, runs `xcrun simctl shutdown all`. Requires Xcode and also stops devices running tests. |
 | **Thin Snapshots** | After confirmation, asks Time Machine to reclaim up to 50 GB. Local restore points can be permanently removed. |
 
 ## Privacy and local storage
@@ -83,6 +84,30 @@ SwapGuard watches the system and user diagnostic report folders. New Jetsam and 
 SwapGuard has no telemetry or network requests. It stores seven days of system readings and the six largest processes per sample in `~/Library/Application Support/SwapGuard/metrics.db`. Five-minute process checkpoints support the growth comparisons. Time Machine snapshot counts refresh every 15 minutes.
 
 Command lines are read on inspection and confirmation. They are excluded from history and exports. **Review exports and screenshots before sharing them.** Exports include process names and PIDs, and a command shown on screen may contain credentials. macOS can restrict access to some processes and reports.
+
+## Build from source
+
+You need an Apple Silicon Mac running macOS 13 or later, Git and Xcode with Swift 5.9 or newer. Open Xcode once to finish setup. The build uses the active Xcode toolchain.
+
+```sh
+git clone https://github.com/cgdev115/SwapGuard.git
+cd SwapGuard
+./scripts/build
+```
+
+The script compiles an optimized release, assembles `dist/SwapGuard.app` and verifies its signature. It uses ad hoc signing for local use by default. To use your own signing identity, set `SIGN_IDENTITY` before running the script.
+
+### Install your local build
+
+Quit any running copy of SwapGuard before updating. These commands install the app in your home folder without administrator privileges.
+
+```sh
+mkdir -p "$HOME/Applications"
+ditto dist/SwapGuard.app "$HOME/Applications/SwapGuard.app"
+open "$HOME/Applications/SwapGuard.app"
+```
+
+To try the app without installing it, run `open dist/SwapGuard.app` instead.
 
 ## Testing
 
