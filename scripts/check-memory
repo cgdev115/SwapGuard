@@ -1,0 +1,40 @@
+#!/bin/zsh
+# Exercise a release build with seven days of synthetic chart history. Create
+# the fixture from a second process so the app's peak is just the app's own.
+set -eu
+cd "${0:A:h:h}"
+app="${OUTPUT_DIR:-dist}/SwapGuard.app/Contents/MacOS/SwapGuard"
+[[ -x "$app" ]] || { echo "Run ./scripts/build first." >&2; exit 2; }
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/SwapGuard-test.XXXXXXXX")
+SWAPGUARD_TEST_ROOT="$scratch" "$app" --memory-test &
+pid=$!
+seeded=0
+for n in {1..100}; do
+    databases=("$scratch"/*/SwapGuard/metrics.db(N.))
+    if (( ${#databases} == 1 )); then
+        db=$databases[1]
+        if [[ $(sqlite3 -readonly "$db" 'SELECT count(*) FROM metrics;' 2>/dev/null || true) == 1 ]]; then
+            sqlite3 -bail "$db" <<'SQL'
+.timeout 2000
+BEGIN IMMEDIATE;
+WITH RECURSIVE ticks(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM ticks WHERE i<30239)
+INSERT INTO metrics(t,swap,compressed,disk,reading,leaders)
+SELECT unixepoch()-20*i, (i%2048)*1048576, (i%4096)*1048576,
+       (20000+i%1024)*1048576, zeroblob(340), zeroblob(420) FROM ticks;
+WITH RECURSIVE checkpoints(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM checkpoints WHERE i<288)
+INSERT INTO processes(t,sizes)
+SELECT unixepoch()-300*i, (SELECT sizes FROM processes ORDER BY t DESC LIMIT 1) FROM checkpoints;
+COMMIT;
+SELECT 'Chart samples ' || count(*) FROM metrics;
+SQL
+            seeded=1
+            break
+        fi
+    fi
+    sleep 0.05
+done
+result=0
+wait "$pid" || result=$?
+rmdir "$scratch" 2>/dev/null || true
+(( seeded == 1 )) || { echo "Could not load test fixture." >&2; exit 2; }
+exit "$result"

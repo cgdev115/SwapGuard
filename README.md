@@ -1,0 +1,99 @@
+# SwapGuard
+
+**Track swap usage, memory pressure and growing processes from the macOS menu bar.**
+
+SwapGuard helps you investigate a Mac that slows down after days of uptime. Follow the swap and compression charts, find the process whose memory footprint grew fastest, then inspect its parent and command line. Monitoring is read-only. SwapGuard never terminates a process or removes a snapshot automatically.
+
+**Apple Silicon** · **macOS 13+** · **Swift, SwiftUI and AppKit** · **No third-party dependencies**
+
+[Build and install](#build-and-install) · [Investigate memory growth](#investigate-memory-growth) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
+
+## Build and install
+
+You need an Apple Silicon Mac running macOS 13 or later, Git and Xcode with Swift 5.9 or newer. Open Xcode once to finish setup. The build uses the active Xcode toolchain.
+
+### 1. Build from source
+
+```sh
+git clone https://github.com/cgdev115/SwapGuard.git
+cd SwapGuard
+./scripts/build
+```
+
+The script compiles an optimized release, assembles `dist/SwapGuard.app` and verifies its signature. It uses ad hoc signing for local use by default. To use your own signing identity, set `SIGN_IDENTITY` before running the script.
+
+### 2. Install for your account
+
+Quit any running copy of SwapGuard before updating. These commands install the app in your home folder without administrator privileges.
+
+```sh
+mkdir -p "$HOME/Applications"
+ditto dist/SwapGuard.app "$HOME/Applications/SwapGuard.app"
+open "$HOME/Applications/SwapGuard.app"
+```
+
+To try the app without installing it, run `open dist/SwapGuard.app` instead.
+
+### 3. Set up the menu bar
+
+Look for a colored dot and a swap reading such as `2.4G`. SwapGuard runs without a Dock icon. Click the reading to open the dashboard.
+
+- Choose **Enable Alerts** to request macOS notifications. If you previously denied access, open **System Settings → Notifications → SwapGuard**.
+- Turn on **Settings → Launch at Login** after installing the app in its permanent location. Approve the login item in System Settings if prompted.
+- Edit the warning and critical limits in **Settings**, then choose **Save Thresholds**. Closing the panel discards unsaved threshold edits.
+
+## Investigate memory growth
+
+SwapGuard samples the system every 20 seconds. The menu bar shows the highest active severity in green, yellow or red. Process scans pause while the display sleeps.
+
+1. **Check the trend.** Switch between **24h** and **7d** to compare swap used, compressed RAM and free disk space. Click the top readings for VM counters, load averages, uptime and local Time Machine snapshot count.
+2. **Find the process.** Use **Top Memory Hogs** for the largest physical footprints or **Fastest Growing** for increases in MB/hour over 1, 6 or 24 hours. A dash means a reading or matching baseline is unavailable.
+3. **Inspect the parent and arguments.** Filter **All Processes** by name, parent or PID. Select a row to see the command line, resident memory (RSS), physical footprint and growth over each interval.
+
+The dashboard groups `bun`, `node`, CoreSimulator, Codex, Claude, ChatGPT and Google Drive. Each growth comparison matches both PID and process start time so a reused PID cannot inherit another process's history.
+
+> **Why compare footprint and RSS?** A process can retain a large memory allocation while macOS compresses its pages and its RSS falls. Footprint helps reveal that pattern. Sustained growth is a reason to investigate, but it cannot establish a leak or predict a kernel panic on its own.
+
+## Alert thresholds
+
+| Reading | Warning | Critical |
+| --- | ---: | ---: |
+| Swap used | Above 8 GB | Above 20 GB |
+| Swapfile count | Above 15 | Above 40 |
+| Free space on the Data volume | Below 50 GB | Below 25 GB |
+| macOS memory pressure | Warn | Critical |
+| Individual `bun` or `node` process | Above 2 GB | — |
+| CoreSimulator family | Above 4 GB | — |
+
+The dashboard uses binary units for MB and GB. Process alerts use the larger of RSS and available physical footprint. Repeated alerts have a 30-minute cooldown by default. Escalations bypass it.
+
+SwapGuard watches the system and user diagnostic report folders. New Jetsam and kernel panic reports trigger critical alerts. Two crashes of the same runtime (`node` or `bun`) within 15 minutes trigger a warning. A Jetsam report's largest process may differ from the process macOS terminated.
+
+## Manual actions
+
+| Action | Effect |
+| --- | --- |
+| **Export 24h** | Writes a timestamped folder containing `metrics.jsonl` and `processes.json` to the Desktop. |
+| **Terminate Process** | Shows the command for confirmation, rechecks the process identity and sends `SIGTERM`. A process can ignore this request. |
+| **Stop Simulators** | After confirmation, runs `xcrun simctl shutdown all`. This also stops devices running tests. |
+| **Thin Snapshots** | After confirmation, asks Time Machine to reclaim up to 50 GB. Local restore points can be permanently removed. |
+
+## Privacy and local storage
+
+SwapGuard has no telemetry or network requests. It stores seven days of system readings and the six largest processes per sample in `~/Library/Application Support/SwapGuard/metrics.db`. Five-minute process checkpoints support the growth comparisons. Time Machine snapshot counts refresh every 15 minutes.
+
+Command lines are read on inspection and confirmation. They are excluded from history and exports. **Review exports and screenshots before sharing them.** Exports include process names and PIDs, and a command shown on screen may contain credentials. macOS can restrict access to some processes and reports.
+
+## Testing
+
+Run these checks from the repository root. The memory test needs a logged-in graphical session.
+
+```sh
+./scripts/swift test
+./scripts/build
+./scripts/check-memory
+```
+
+The memory test loads seven days of synthetic chart history, exercises the dashboard and opens Settings 12 times. It fails if the kernel reports a lifetime peak physical footprint of 30,000,000 bytes or more. See [Verification.md](Verification.md) for the test scope and limitations.
+
+The app uses Mach and libproc through a small C interface. SwiftUI bindings manage threshold edits, and the AppKit dashboard renders into a shared display buffer. The panel uses one backing pixel per point to limit graphics memory, so text may appear softer on Retina displays.

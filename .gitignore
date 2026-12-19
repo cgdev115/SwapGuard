@@ -1,0 +1,31 @@
+# SwiftPM, Xcode and local packages
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.dSYM/
+*.app/
+dist/
+.DS_Store
+._*
+
+# Machine-local measurements, diagnostics and signing material
+Verification/
+SwapGuard-*/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.jsonl
+*.ips
+*.panic
+*.sample
+*.mem
+*.log
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*

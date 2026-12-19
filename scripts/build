@@ -1,0 +1,10 @@
+#!/bin/zsh
+set -eu
+cd "${0:A:h:h}"
+./scripts/swift build -c release
+app="${OUTPUT_DIR:-dist}/SwapGuard.app"
+mkdir -p "$app/Contents/MacOS"
+cp Resources/Info.plist "$app/Contents/"
+cp .build/release/SwapGuard "$app/Contents/MacOS/"
+codesign --force --sign "${SIGN_IDENTITY:--}" "$app"
+codesign --verify --strict "$app"
