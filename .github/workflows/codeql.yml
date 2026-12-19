@@ -44,9 +44,19 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build }}
-      - name: Compile the Swift package
+      # Keep SwiftPM package resolution outside CodeQL's build tracer.
+      # The macOS checks workflow tests and links the complete app.
+      - name: Compile all app sources for Swift analysis
         if: matrix.language == 'swift'
-        run: ./scripts/swift build
+        shell: /bin/zsh -e {0}
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '13.0'
+        run: |
+          mkdir -p "$RUNNER_TEMP/Probe"
+          printf 'module Probe { umbrella header "%s/Sources/Probe/include/Probe.h" export * }\n' "$PWD" > "$RUNNER_TEMP/Probe/module.modulemap"
+          xcrun swiftc -I "$RUNNER_TEMP/Probe" -module-name SwapGuard \
+            -whole-module-optimization -emit-object Sources/SwapGuard/**/*.swift \
+            -o "$RUNNER_TEMP/SwapGuard.o"
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
