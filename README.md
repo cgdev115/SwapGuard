@@ -10,6 +10,15 @@ SwapGuard helps you investigate a Mac that slows down after days of uptime. Foll
 
 [Installation](#installation) · [Build from source](#build-from-source) · [Investigate memory growth](#investigate-memory-growth) · [Alert thresholds](#alert-thresholds) · [Privacy](#privacy-and-local-storage) · [Testing](#testing)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+    <img src="docs/screenshots/dashboard-light.png" width="560" alt="SwapGuard dashboard showing a memory pressure warning, 12.4 GB of swap in use, 24-hour trends and the largest processes by footprint.">
+  </picture>
+  <br>
+  <em>All screenshots use simulated system readings, processes and commands.</em>
+</p>
+
 ## Installation
 
 Requires an **Apple Silicon Mac running macOS 13 or later**. The DMG includes the compiled app. You do not need Xcode to run the monitor.
@@ -52,6 +61,21 @@ SwapGuard samples the system every 20 seconds. The menu bar shows the highest ac
 3. **Inspect the parent and arguments.** Filter **All Processes** by name, parent or PID. Select a row to see the command line, resident memory (RSS), physical footprint and growth over each interval.
 
 The dashboard groups `bun`, `node`, CoreSimulator, Codex, Claude, ChatGPT and Google Drive. Each growth comparison matches both PID and process start time so a reused PID cannot inherit another process's history.
+
+### Trace a growing Node.js process
+
+In this example, eight `node` processes are running. **Fastest Growing** puts PID 4821 at the top. Its footprint grew by **1.5 GB in six hours**, averaging **256 MB per hour**. Select that row to see which script is running. Here, `npm run dev` started `index-worker.js` in watch mode.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/growth-dark.png">
+    <img src="docs/screenshots/growth-light.png" width="390" alt="Fastest Growing ranks the Node.js worker first at 256 MB per hour, followed by bun at 104 MB per hour.">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/inspector-dark.png">
+    <img src="docs/screenshots/inspector-light.png" width="390" alt="Process details for PID 4821 show a 3.2 GB footprint, 1.3 GB of RSS, growth over three intervals and the command that runs index-worker.js.">
+  </picture>
+</p>
 
 > **Why compare footprint and RSS?** A process can retain a large memory allocation while macOS compresses its pages and its RSS falls. Footprint helps reveal that pattern. Sustained growth is a reason to investigate, but it cannot establish a leak or predict a kernel panic on its own.
 
